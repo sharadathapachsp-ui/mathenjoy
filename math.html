@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Blitz · Learn & Play</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at top, #1a2a6c, #0b132b 80%);
+    display: flex; justify-content: center; align-items: center;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    padding: 16px; color: #e0f2ff; overflow-x: hidden;
+  }
+  .game-wrap {
+    background: #0f1a2f;
+    border-radius: 32px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7), inset 0 1px 3px rgba(120,180,255,0.15);
+    border: 1px solid #2a3d6b;
+    max-width: 720px; width: 100%;
+  }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 12px 14px;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .stat {
+    background: #0a1222;
+    padding: 8px 20px;
+    border-radius: 40px;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.5px;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.7), 0 3px 0 #1f3150;
+    border-bottom: 2px solid #33507a;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .stat span { color: #7df9ff; font-size: 1.4rem; }
+  #lives .heart { color: #ff5e7c; font-size: 1.3rem; letter-spacing: 2px; }
+  canvas {
+    display: block; width: 100%; height: auto;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #0a1222 0%, #0d1b30 100%);
+    box-shadow: inset 0 0 40px #02060d, 0 8px 20px #02050a;
+    border: 2px solid #223a5e;
+    touch-action: none; cursor: pointer;
+  }
+  .question-bar {
+    margin-top: 16px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px; flex-wrap: wrap;
+    background: #0a1222;
+    border-radius: 20px;
+    padding: 16px 20px;
+    box-shadow: inset 0 4px 10px #00000080, 0 4px 0 #1a2a44;
+    border: 1px solid #2a3f66;
+  }
+  .question-text {
+    font-size: 1.8rem; font-weight: 800;
+    color: #ffe27a;
+    text-shadow: 0 0 12px #ffb34780;
+    letter-spacing: 1px;
+    min-width: 180px; text-align: center;
+  }
+  .answer-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .answer-btn {
+    background: linear-gradient(180deg, #2b4b7a, #16233d);
+    border: none; border-radius: 16px;
+    padding: 14px 22px;
+    font-size: 1.4rem; font-weight: 800;
+    color: #e0f2ff; cursor: pointer;
+    box-shadow: 0 6px 0 #0a1222, 0 4px 12px #00000060;
+    transition: all 0.07s ease;
+    border-bottom: 2px solid #4b76b0;
+    min-width: 82px;
+  }
+  .answer-btn:hover { background: linear-gradient(180deg, #3c649c, #1e3052); }
+  .answer-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #0a1222; }
+  .answer-btn:disabled { opacity: 0.4; transform: translateY(4px); box-shadow: 0 2px 0 #0a1222; pointer-events: none; }
+  .feedback-bar {
+    text-align: center; padding: 10px 6px 4px;
+    font-weight: 600; font-size: 1.05rem; min-height: 2rem;
+    color: #8fd3ff; transition: opacity 0.2s;
+  }
+  .controls {
+    display: flex; justify-content: center; gap: 16px; margin-top: 12px;
+  }
+  button.primary {
+    background: linear-gradient(180deg, #287a6b, #0e3d34);
+    border: none; border-radius: 40px;
+    padding: 14px 40px;
+    font-size: 1.2rem; font-weight: 800;
+    color: #c8ffef; letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 7px 0 #062218, 0 6px 16px #00000060;
+    transition: all 0.08s ease;
+    border-bottom: 2px solid #40b89e;
+    text-transform: uppercase;
+  }
+  button.primary:active { transform: translateY(5px); box-shadow: 0 2px 0 #062218; }
+  button.primary:disabled { opacity: 0.6; transform: translateY(5px); pointer-events: none; }
+  .overlay {
+    position: fixed; inset: 0; background: #050b14ee;
+    display: flex; justify-content: center; align-items: center;
+    z-index: 100; padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .overlay-card {
+    background: linear-gradient(160deg, #13223b, #0a1222);
+    border-radius: 40px; padding: 40px 48px;
+    text-align: center; max-width: 460px; width: 100%;
+    box-shadow: 0 30px 60px #000000cc, inset 0 1px 0 #3a5f94;
+    border: 1px solid #2d4d78;
+  }
+  .overlay-card h1 { font-size: 2.4rem; margin-bottom: 12px; color: #7df9ff; text-shadow: 0 0 20px #38c6ff80; }
+  .overlay-card p { font-size: 1.2rem; margin: 10px 0 22px; color: #b8d4f0; line-height: 1.5; }
+  .overlay-card .big-score { font-size: 3rem; font-weight: 900; color: #ffe27a; margin: 12px 0; }
+  .hidden { display: none !important; }
+  .floating-msg {
+    position: absolute; pointer-events: none;
+    font-weight: 900; font-size: 1.8rem;
+    animation: floatUp 0.9s ease-out forwards;
+    z-index: 50;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(1.4); }
+  }
+  @media (max-width: 550px) {
+    .question-text { font-size: 1.4rem; min-width: 120px; }
+    .answer-btn { padding: 10px 14px; font-size: 1.15rem; min-width: 64px; }
+    .stat { font-size: 0.95rem; padding: 6px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- START / GAME OVER OVERLAY -->
+<div id="overlay" class="overlay">
+  <div class="overlay-card" id="overlayCard">
+    <h1 id="overlayTitle">🚀 Math Blitz</h1>
+    <p id="overlayMessage">Solve math fast to destroy falling asteroids.<br>Protect your city. Learn while you play!</p>
+    <div id="overlayScore" class="big-score hidden">0</div>
+    <button class="primary" id="startBtn">Start Game</button>
+  </div>
+</div>
+
+<!-- MAIN GAME -->
+<div class="game-wrap">
+  <div class="top-bar">
+    <div class="stat">🏆 <span id="scoreDisplay">0</span></div>
+    <div class="stat" id="lives">❤️ <span id="livesDisplay">❤️❤️❤️</span></div>
+    <div class="stat">🌊 <span id="levelDisplay">1</span></div>
+  </div>
+
+  <canvas id="gameCanvas" width="700" height="420"></canvas>
+
+  <div class="question-bar">
+    <div class="question-text" id="questionText">3 × 4 = ?</div>
+    <div class="answer-buttons" id="answerButtons">
+      <!-- Buttons injected by JS -->
+    </div>
+  </div>
+
+  <div class="feedback-bar" id="feedbackBar">Choose the correct answer before the asteroid hits the city!</div>
+
+  <div class="controls">
+    <button class="primary" id="restartBtn">New Game</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // ---------------- CONFIG ----------------
+  const CONFIG = {
+    startLives: 3,
+    baseSpeed: 0.55,          // pixels per frame (60fps ≈ 33px/s)
+    speedIncreasePerLevel: 0.18,
+    asteroidRadius: 26,
+    cityLineY: 380,           // where the city is (defense line)
+    canvasW: 700,
+    canvasH: 420,
+    pointsPerHit: 10,
+    questionsPerLevel: 5,     // correct answers to level up
+  };
+
+  // ---------------- DOM ----------------
+  const canvas   = document.getElementById('gameCanvas');
+  const ctx      = canvas.getContext('2d');
+  const scoreEl  = document.getElementById('scoreDisplay');
+  const livesEl  = document.getElementById('livesDisplay');
+  const levelEl  = document.getElementById('levelDisplay');
+  const questionEl = document.getElementById('questionText');
+  const answersEl  = document.getElementById('answerButtons');
+  const feedbackEl = document.getElementById('feedbackBar');
+  const overlay    = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayMsg   = document.getElementById('overlayMessage');
+  const overlayScore = document.getElementById('overlayScore');
+  const startBtn     = document.getElementById('startBtn');
+  const restartBtn   = document.getElementById('restartBtn');
+
+  // ---------------- STATE ----------------
+  let state = {
+    score: 0,
+    lives: CONFIG.startLives,
+    level: 1,
+    correctInLevel: 0,
+    running: false,
+    gameOver: false,
+    paused: false,
+    asteroid: null,            // { x, y, speed, question, answers, correctIndex, id }
+    question: null,            // current question object
+    particleBursts: [],        // { x, y, particles: [...], life }
+    cityPulse: 0,              // visual pulse on damage
+  };
+
+  let rafId = null;
+  let lastTimestamp = 0;
+  let elapsedSinceSpawn = 0;
+  const SPAWN_COOLDOWN = 500;   // ms between asteroids (if one is destroyed)
+
+  // ---------------- HELPERS ----------------
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ---------------- QUESTION GENERATOR ----------------
+  // Generates a math question appropriate for the level.
+  // Levels ramp difficulty: addition → subtraction → multiplication → division/mixed.
+  function generateQuestion(level) {
+    let a, b, op, answer, text;
+
+    const tier = Math.min(4, Math.floor((level - 1) / 2) + 1); // 1..4
+
+    if (tier === 1) {
+      // Addition & subtraction within 20
+      op = Math.random() < 0.6 ? '+' : '−';
+      if (op === '+') {
+        a = randInt(2, 12); b = randInt(2, 9);
+        answer = a + b;
+        text = `${a} + ${b}`;
+      } else {
+        a = randInt(6, 20); b = randInt(2, a - 1);
+        answer = a - b;
+        text = `${a} − ${b}`;
+      }
+    } else if (tier === 2) {
+      // Addition/subtraction within 50 and easy multiplication
+      const r = Math.random();
+      if (r < 0.4) {
+        op = '+'; a = randInt(10, 40); b = randInt(5, 15);
+        answer = a + b; text = `${a} + ${b}`;
+      } else if (r < 0.7) {
+        op = '−'; a = randInt(20, 50); b = randInt(5, a - 1);
+        answer = a - b; text = `${a} − ${b}`;
+      } else {
+        op = '×'; a = randInt(2, 6); b = randInt(2, 6);
+        answer = a * b; text = `${a} × ${b}`;
+      }
+    } else if (tier === 3) {
+      // Multiplication tables and division
+      const r = Math.random();
+      if (r < 0.55) {
+        op = '×'; a = randInt(3, 9); b = randInt(3, 9);
+        answer = a * b; text = `${a} × ${b}`;
+      } else {
+        op = '÷'; b = randInt(2, 8); answer = randInt(2, 9); a = b * answer;
+        text = `${a} ÷ ${b}`;
+      }
+    } else {
+      // Tier 4: mixed harder
+      const r = Math.random();
+      if (r < 0.4) {
+        op = '×'; a = randInt(6, 12); b = randInt(4, 9);
+        answer = a * b; text = `${a} × ${b}`;
+      } else if (r < 0.7) {
+        op = '÷'; b = randInt(3, 9); answer = randInt(3, 10); a = b * answer;
+        text = `${a} ÷ ${b}`;
+      } else {
+        // Mixed two-step: a × b + c (small)
+        const c = randInt(1, 10);
+        a = randInt(2, 6); b = randInt(2, 5);
+        answer = a * b + c;
+        text = `${a} × ${b} + ${c}`;
+      }
+    }
+
+    // Build distractors (wrong answers)
+    const wrongSet = new Set();
+    wrongSet.add(answer); // will remove later
+    const offsets = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 10, -10, 6, -6];
+
+    // ensure we can generate at least 3 wrong answers
+    let guard = 0;
+    while (wrongSet.size < 4 && guard < 100) {
+      guard++;
+      let candidate;
+      const off = offsets[randInt(0, offsets.length - 1)];
+      candidate = answer + off;
+      // avoid negative answers unless answer itself allows, and avoid 0 sometimes
+      if (candidate < 0) continue;
+      if (candidate === answer) continue;
+      // limit to reasonable range
+      if (Math.abs(candidate - answer) > 20 && Math.random() < 0.7) continue;
+      wrongSet.add(candidate);
+    }
+
+    // If still not enough (rare), fill sequentially
+    let fill = 1;
+    while (wrongSet.size < 4) {
+      if (!wrongSet.has(answer + fill)) wrongSet.add(answer + fill);
+      fill++;
+    }
+
+    const wrongs = Array.from(wrongSet).filter(v => v !== answer).slice(0, 3);
+    const options = shuffle([answer, ...wrongs]);
+
+    return {
+      text: text + ' = ?',
+      answerValue: answer,
+      options: options,
+      correctIndex: options.indexOf(answer),
+    };
+  }
+
+  // ---------------- SPAWN ASTEROID ----------------
+  function spawnAsteroid() {
+    if (state.gameOver || !state.running) return;
+
+    const q = generateQuestion(state.level);
+    const speed = CONFIG.baseSpeed + (state.level - 1) * CONFIG.speedIncreasePerLevel;
+    const x = randInt(CONFIG.asteroidRadius + 20, canvas.width - CONFIG.asteroidRadius - 20);
+
+    state.asteroid = {
+      x: x,
+      y: -CONFIG.asteroidRadius - 10,
+      speed: speed,
+      question: q,
+      angle: (Math.random() - 0.5) * 0.6,  // slight rotation
+      rotation: 0,
+    };
+
+    state.question = q;
+    renderQuestionUI(q);
+  }
+
+  // ---------------- RENDER QUESTION UI ----------------
+  function renderQuestionUI(q) {
+    questionEl.textContent = q.text;
+    answersEl.innerHTML = '';
+
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = opt;
+      btn.dataset.index = i;
+      btn.addEventListener('click', () => handleAnswer(i));
+      answersEl.appendChild(btn);
+    });
+  }
+
+  function disableAnswerButtons(disabled) {
+    answersEl.querySelectorAll('.answer-btn').forEach(b => { b.disabled = disabled; });
+  }
+
+  // ---------------- ANSWER HANDLING ----------------
+  function handleAnswer(index) {
+    if (!state.running || state.gameOver || !state.asteroid) return;
+
+    const q = state.asteroid.question;
+    const isCorrect = (index === q.correctIndex);
+
+    if (isCorrect) {
+      // Destroy asteroid
+      state.score += CONFIG.pointsPerHit;
+      state.correctInLevel++;
+      scoreEl.textContent = state.score;
+
+      // Particle burst at asteroid position
+      spawnParticles(state.asteroid.x, state.asteroid.y, '#7df9ff', 18);
+      // Floating "+10"
+      spawnFloatingText(state.asteroid.x, state.asteroid.y - 20, '+10', '#7df9ff');
+
+      // Level up check
+      if (state.correctInLevel >= CONFIG.questionsPerLevel) {
+        state.level++;
+        state.correctInLevel = 0;
+        levelEl.textContent = state.level;
+        feedbackEl.textContent = `🌟 Level ${state.level}! Asteroids are faster now!`;
+        feedbackEl.style.color = '#ffe27a';
+        // brief visual: extra particles across screen
+        for (let i = 0; i < 6; i++) {
+          spawnParticles(randInt(50, canvas.width-50), randInt(50, canvas.height-100), '#ffe27a', 10);
+        }
+      } else {
+        feedbackEl.textContent = '✅ Correct! Asteroid destroyed!';
+        feedbackEl.style.color = '#7df9ff';
+      }
+
+      // Remove asteroid & clear
+      state.asteroid = null;
+      state.question = null;
+      questionEl.textContent = '✓';
+      answersEl.innerHTML = '';
+      elapsedSinceSpawn = 0;
+
+      // Spawn next after short delay (in update loop)
+    } else {
+      // Wrong answer: asteroid speeds up slightly & shake
+      feedbackEl.textContent = '❌ Wrong! Asteroid speeds up!';
+      feedbackEl.style.color = '#ff8080';
+
+      if (state.asteroid) {
+        state.asteroid.speed *= 1.18;
+        // Small red flash particles
+        spawnParticles(state.asteroid.x, state.asteroid.y, '#ff5e7c', 10);
+      }
+    }
+  }
+
+  // ---------------- PARTICLE / FLOATING TEXT ----------------
+  function spawnParticles(x, y, color, count) {
+    const particles = [];
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 4;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        color: color,
+        size: 2 + Math.random() * 4,
+      });
+    }
+    state.particleBursts.push({ particles });
+  }
+
+  function spawnFloatingText(x, y, text, color) {
+    const el = document.createElement('div');
+    el.className = 'floating-msg';
+    el.textContent = text;
+    el.style.color = color;
+    el.style.left = (x - 20) + 'px';
+    el.style.top = y + 'px';
+    el.style.position = 'absolute';
+    // Position relative to the canvas
+    const rect = canvas.getBoundingClientRect();
+    const wrapRect = canvas.parentElement.getBoundingClientRect();
+    el.style.left = (rect.left - wrapRect.left + x) + 'px';
+    el.style.top  = (rect.top  - wrapRect.top  + y) + 'px';
+    el.style.fontSize = '1.8rem';
+    el.style.textShadow = '0 0 12px ' + color;
+    canvas.parentElement.style.position = 'relative';
+    canvas.parentElement.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  // ---------------- GAME UPDATE (per frame) ----------------
+  function update(dt) {
+    if (!state.running || state.gameOver) return;
+
+    // Update particles
+    for (let i = state.particleBursts.length - 1; i >= 0; i--) {
+      const burst = state.particleBursts[i];
+      let alive = false;
+      for (const p of burst.particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.life -= 0.025;
+        if (p.life > 0) alive = true;
+      }
+      if (!alive) {
+        state.particleBursts.splice(i, 1);
+      }
+    }
+
+    // City pulse decay
+    if (state.cityPulse > 0) state.cityPulse = Math.max(0, state.cityPulse - 0.04);
+
+    // Move asteroid
+    if (state.asteroid) {
+      state.asteroid.y += state.asteroid.speed;
+      state.asteroid.rotation += 0.01;
+
+      // Check collision with city line
+      if (state.asteroid.y + CONFIG.asteroidRadius >= CONFIG.cityLineY) {
+        // Asteroid hits city!
+        asteroidHitCity();
+      }
+    } else {
+      // No asteroid — count cooldown then spawn
+      elapsedSinceSpawn += dt;
+      if (elapsedSinceSpawn >= SPAWN_COOLDOWN) {
+        spawnAsteroid();
+        elapsedSinceSpawn = 0;
+      }
+    }
+  }
+
+  function asteroidHitCity() {
+    // Damage
+    state.lives--;
+    state.cityPulse = 1;
+    spawnParticles(state.asteroid.x, CONFIG.cityLineY - 10, '#ff3b3b', 30);
+    feedbackEl.textContent = '💥 Asteroid hit the city! -1 life';
+    feedbackEl.style.color = '#ff5e7c';
+
+    // Update lives display
+    updateLivesDisplay();
+
+    // Shake canvas (CSS quick effect)
+    canvas.style.transition = 'transform 0.05s';
+    canvas.style.transform = 'translateX(-8px)';
+    setTimeout(() => canvas.style.transform = 'translateX(8px)', 50);
+    setTimeout(() => canvas.style.transform = 'translateX(0)', 100);
+
+    state.asteroid = null;
+    state.question = null;
+    questionEl.textContent = '—';
+    answersEl.innerHTML = '';
+    elapsedSinceSpawn = 0;
+
+    // Game over?
+    if (state.lives <= 0) {
+      endGame();
+    }
+  }
+
+  function updateLivesDisplay() {
+    livesEl.innerHTML = '';
+    for (let i = 0; i < CONFIG.startLives; i++) {
+      const heart = document.createElement('span');
+      heart.textContent = '❤️';
+      heart.className = 'heart';
+      if (i >= state.lives) {
+        heart.style.opacity = '0.2';
+        heart.style.filter = 'grayscale(1)';
+      }
+      livesEl.appendChild(heart);
+    }
+  }
+
+  // ---------------- RENDER ----------------
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Starfield background
+    ctx.fillStyle = '#0a1222';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // subtle stars
+    ctx.fillStyle = '#ffffff20';
+    for (let i = 0; i < 60; i++) {
+      const sx = (i * 73) % canvas.width;
+      const sy = (i * 113) % (CONFIG.cityLineY - 20);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // City silhouette
+    ctx.save();
+    // City glow pulse
+    const pulse = state.cityPulse;
+    ctx.shadowColor = pulse > 0 ? `rgba(255,80,80,${pulse})` : 'rgba(100,200,255,0.3)';
+    ctx.shadowBlur = 20 + pulse * 20;
+
+    // Buildings
+    ctx.fillStyle = '#14243c';
+    const buildings = [
+      { x: 20, w: 60, h: 70 },
+      { x: 95, w: 45, h: 95 },
+      { x: 155, w: 70, h: 55 },
+      { x: 240, w: 50, h: 110 },
+      { x: 305, w: 80, h: 75 },
+      { x: 400, w: 55, h: 90 },
+      { x: 470, w: 65, h: 60 },
+      { x: 550, w: 50, h: 100 },
+      { x: 615, w: 70, h: 65 },
+    ];
+    for (const b of buildings) {
+      ctx.fillRect(b.x, CONFIG.cityLineY - b.h, b.w, b.h);
+      // Windows
+      ctx.fillStyle = '#ffdb70aa';
+      for (let wx = b.x + 8; wx < b.x + b.w - 8; wx += 16) {
+        for (let wy = CONFIG.cityLineY - b.h + 10; wy < CONFIG.cityLineY - 10; wy += 18) {
+          if (Math.random() < 0.5) {
+            ctx.fillRect(wx, wy, 5, 6);
+          }
+        }
+      }
+      ctx.fillStyle = '#14243c';
+    }
+
+    // ground
+    ctx.fillStyle = '#0d1a2b';
+    ctx.fillRect(0, CONFIG.cityLineY, canvas.width, canvas.height - CONFIG.cityLineY);
+
+    ctx.restore();
+
+    // Draw asteroid
+    if (state.asteroid) {
+      const a = state.asteroid;
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.rotation);
+
+      // Glow
+      ctx.shadowColor = '#ff9f4a';
+      ctx.shadowBlur = 22;
+
+      // Rocky body
+      const grad = ctx.createRadialGradient(-8, -8, 4, 0, 0, CONFIG.asteroidRadius + 6);
+      grad.addColorStop(0, '#b0a08b');
+      grad.addColorStop(0.7, '#6b5d4e');
+      grad.addColorStop(1, '#3d342b');
+      ctx.beginPath();
+      // irregular rock shape
+      const r = CONFIG.asteroidRadius;
+      for (let i = 0; i <= 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const rad = r * (0.85 + 0.15 * Math.sin(i * 3 + a.rotation * 2));
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Craters
+      ctx.fillStyle = '#4a3f33';
+      ctx.beginPath(); ctx.arc(-6, -4, 6, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(8, 6, 4, 0, Math.PI*2); ctx.fill();
+
+      // Question mark symbol on top (indicates it's a math asteroid)
+      ctx.shadowBlur = 0;
+      ctx.font = 'bold 22px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#ffdc80';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', 0, 0);
+
+      ctx.restore();
+
+      // Warning line
+      const distToCity = CONFIG.cityLineY - (a.y + CONFIG.asteroidRadius);
+      if (distToCity < 80) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,60,60,${0.3 + 0.3 * Math.sin(Date.now()/100)})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(0, CONFIG.cityLineY);
+        ctx.lineTo(canvas.width, CONFIG.cityLineY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Particles
+    for (const burst of state.particleBursts) {
+      for (const p of burst.particles) {
+        if (p.life <= 0) continue;
+        ctx.globalAlpha = Math.min(1, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------------- MAIN LOOP ----------------
+  function loop(ts) {
+    if (!state.running) return;
+
+    if (!lastTimestamp) lastTimestamp = ts;
+    const dt = Math.min(50, ts - lastTimestamp); // clamp for safety
+    lastTimestamp = ts;
+
+    if (!state.paused && !state.gameOver) {
+      update(dt);
+    }
+    draw();
+
+    if (state.running && !state.gameOver) {
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  // ---------------- START GAME ----------------
+  function startGame() {
+    // Reset state
+    state.score = 0;
+    state.lives = CONFIG.startLives;
+    state.level = 1;
+    state.correctInLevel = 0;
+    state.running = true;
+    state.gameOver = false;
+    state.paused = false;
+    state.asteroid = null;
+    state.question = null;
+    state.particleBursts = [];
+    state.cityPulse = 0;
+    elapsedSinceSpawn = 0;
+    lastTimestamp = 0;
+
+    // UI
+    scoreEl.textContent = '0';
+    levelEl.textContent = '1';
+    updateLivesDisplay();
+    questionEl.textContent = 'Loading...';
+    answersEl.innerHTML = '';
+    feedbackEl.textContent = 'Get ready! Asteroids are coming!';
+    feedbackEl.style.color = '#8fd3ff';
+    disableAnswerButtons(false);
+
+    // Overlay hide
+    overlay.classList.add('hidden');
+
+    // Spawn first asteroid immediately
+    spawnAsteroid();
+
+    // Start loop
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ---------------- END GAME ----------------
+  function endGame() {
+    state.gameOver = true;
+    state.running = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+
+    // Clear question UI
+    questionEl.textContent = 'GAME OVER';
+    answersEl.innerHTML = '';
+    feedbackEl.textContent = 'The city was overwhelmed...';
+    feedbackEl.style.color = '#ff8080';
+
+    // Show overlay with score
+    overlayTitle.textContent = '💥 City Defended... Not!';
+    overlayMsg.textContent = `You scored ${state.score} points and reached Level ${state.level}.`;
+    overlayScore.textContent = `${state.score} pts`;
+    overlayScore.classList.remove('hidden');
+    startBtn.textContent = 'Play Again';
+    overlay.classList.remove('hidden');
+    draw(); // final frame
+  }
+
+  // ---------------- RESTART / EVENT LISTENERS ----------------
+  startBtn.addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    startGame();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (state.running) {
+      // If game running, restart cleanly
+      if (rafId) cancelAnimationFrame(rafId);
+    }
+    overlay.classList.add('hidden');
+    startGame();
+  });
+
+  // Prevent accidental context menus on canvas
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Initial render
+  draw();
+  updateLivesDisplay();
+
+})();
+</script>
+</body>
+</html>
